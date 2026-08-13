@@ -1,9 +1,15 @@
+# Dependências do Python e Ambiente Virtual
 venv/
-node_modules/
-dist/
-.angular/
 __pycache__/
 *.pyc
+.env
+
+# Dependências do Angular / Node
+node_modules/
+.angular/
+dist/
+
+# Banco de Dados e Logs Locais
+*.db
 *.log
-.enves_*
-o_abc123
+/tmp/
