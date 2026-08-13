@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Alto Contraste Sportsbook Theme */
+  --color-bg: #0F172A; /* Slate Escuro Absoluto */
+  --color-card: #1E293B; /* Slate Dark */
+  --color-border: #334155;
+  --color-green: #10B981; /* Verde Vibrante */
+  --color-green-hover: #059669;
+  --color-gold: #F59E0B; /* Ouro/Amarelo */
+  --color-danger: #EF4444; /* Vermelho */
+  --color-text-main: #FFFFFF; /* Branco Puro */
+  --color-text-muted: #F8FAFC; /* Prata Brilhante para Altíssima Legibilidade */
+
+  --font-main: 'Inter', sans-serif;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  font-family: var(--font-main);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6, strong, b, span, div, p {
+  color: var(--color-text-main);
+}
+
+.text-muted {
+  color: var(--color-text-muted) !important;
+}
+
+/* Sportsbook Card */
+.sportsbook-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Buttons */
+.btn-bet {
+  background-color: var(--color-green);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.btn-bet:hover:not(:disabled) {
+  background-color: var(--color-green-hover);
+  color: #FFFFFF;
+}
+
+.btn-bet:disabled {
+  background-color: var(--color-border);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Odd Box */
+.odd-box {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: var(--color-gold);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+/* Table overrides */
+.sportsbook-table {
+  color: var(--color-text-main);
+}
+
+.sportsbook-table th {
+  background-color: rgba(0, 0, 0, 0.3);
+  color: var(--color-text-main);
+  font-weight: 700;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.sportsbook-table td {
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-main);
+}
+
+.sportsbook-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Badges */
+.bet-badge {
+  font-weight: 800;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+.bet-badge.green {
+  background-color: var(--color-green);
+  color: #FFFFFF;
+  border: 1px solid var(--color-green);
+}
+
+.bet-badge.red {
+  background-color: var(--color-danger);
+  color: #FFFFFF;
+  border: 1px solid var(--color-danger);
+}
+
+.bet-badge.pending {
+  background-color: var(--color-gold);
+  color: #000000; /* Letras pretas em cima do fundo amarelo para dar o máximo de contraste */
+  border: 1px solid var(--color-gold);
+}
+
+/* Botão sem fundo usado nas abas Seguro/Mod./Agr. */
+.btn-transparent {
+  background-color: transparent;
+  border: 1px solid transparent;
+}
+.btn-transparent:hover {
+  border-color: var(--color-border);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg); 
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border); 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted); 
+}

@@ -1,0 +1,281 @@
+<!-- Modal de Gestão de Banca -->
+<div *ngIf="showModalBanca" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(0,0,0,0.8); z-index: 1050; backdrop-filter: blur(5px);">
+  <div class="sportsbook-card p-4" style="width: 400px; max-width: 90%;">
+    <h4 class="fw-bold mb-4"><i class="bi bi-wallet2 text-success me-2"></i> Ajustes de Banca</h4>
+    
+    <div class="mb-3">
+      <label class="form-label text-muted fw-semibold">Saldo Inicial da Banca (R$)</label>
+      <input type="number" class="form-control bg-dark text-white border-secondary" [(ngModel)]="bancaInicial" (ngModelChange)="calcularValorSugerido(stakePercentage)">
+    </div>
+    
+    <div class="mb-4">
+      <label class="form-label text-muted fw-semibold">Aposta Dinâmica (% da Banca)</label>
+      <div class="d-flex gap-2 mb-2">
+        <button class="btn btn-sm w-100" [ngClass]="stakePercentage === 1 ? 'btn-success' : 'btn-outline-secondary text-white'" (click)="calcularValorSugerido(1)">1%</button>
+        <button class="btn btn-sm w-100" [ngClass]="stakePercentage === 2 ? 'btn-success' : 'btn-outline-secondary text-white'" (click)="calcularValorSugerido(2)">2%</button>
+        <button class="btn btn-sm w-100" [ngClass]="stakePercentage === 3 ? 'btn-success' : 'btn-outline-secondary text-white'" (click)="calcularValorSugerido(3)">3%</button>
+        <button class="btn btn-sm w-100" [ngClass]="stakePercentage === 5 ? 'btn-success' : 'btn-outline-secondary text-white'" (click)="calcularValorSugerido(5)">5%</button>
+      </div>
+      <input type="number" class="form-control bg-dark text-white border-secondary" [(ngModel)]="valorApostaPadrao">
+    </div>
+    
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-outline-secondary rounded" (click)="toggleModalBanca()">Cancelar</button>
+      <button class="btn btn-bet rounded fw-bold px-4" (click)="salvarBanca()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal OBRIGATÓRIO de Login -->
+<div *ngIf="showLoginModal" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(0,0,0,0.9); z-index: 1060; backdrop-filter: blur(8px);">
+  <div class="sportsbook-card p-4" style="width: 450px; max-width: 90%; border-top: 4px solid var(--color-green);">
+    <h4 class="fw-bold mb-2">Registro de Operador</h4>
+    <p class="text-muted small mb-4">Informe o seu Nome para salvar e registrar este bilhete na sua conta privada.</p>
+    
+    <div class="mb-4">
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-white"><i class="bi bi-person-circle"></i></span>
+        <input type="text" class="form-control bg-dark text-white border-secondary fs-5 py-2 shadow-none" placeholder="Digite seu Nome" [(ngModel)]="loginName" (keyup.enter)="registrarEGerar()">
+      </div>
+    </div>
+    
+    <div class="d-flex justify-content-between align-items-center">
+      <button class="btn btn-link text-muted text-decoration-none" (click)="closeLoginModal()">Cancelar</button>
+      <button class="btn btn-bet rounded fw-bold px-4 py-2" (click)="registrarEGerar()">REGISTRAR E GERAR BILHETE</button>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid min-vh-100 py-3 d-flex flex-column">
+  
+  <!-- Header -->
+  <header class="d-flex justify-content-between align-items-center mb-4 pb-3 mx-2 border-bottom border-secondary">
+    <h2 class="fw-bold m-0 d-flex align-items-center" style="letter-spacing: -0.5px;">
+      <i class="bi bi-hexagon-fill me-2" style="color: var(--color-green);"></i> 
+      BilhetePro
+    </h2>
+    <div class="d-flex align-items-center gap-3">
+      <!-- Sistema de Usuários -->
+      <div class="input-group" style="width: 250px;">
+        <span class="input-group-text bg-transparent border-secondary text-muted"><i class="bi bi-person-fill"></i></span>
+        <input type="text" class="form-control bg-transparent text-white border-secondary shadow-none" placeholder="Nome de Usuário" [(ngModel)]="tempUsername" (keyup.enter)="loginHeader()">
+        <button class="btn btn-outline-secondary text-white" (click)="loginHeader()"><i class="bi bi-box-arrow-in-right"></i></button>
+      </div>
+      <button class="btn btn-outline-secondary d-flex align-items-center rounded px-3 py-2" (click)="toggleModalBanca()" title="Configurar Banca">
+        <i class="bi bi-gear-fill me-2"></i> <span class="fw-semibold">{{currentUser ? currentUser : 'Visitante'}}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-Column Sportsbook Layout -->
+  <div class="row flex-grow-1 mx-0 g-4">
+    
+    <!-- LEFT SIDEBAR: LIGAS -->
+    <div class="col-lg-2">
+      <div class="sportsbook-card p-3 h-100">
+        <h6 class="text-uppercase text-white fw-bold mb-3 pb-2 border-bottom border-secondary" style="font-size: 0.85rem;">
+          Ligas Ativas
+        </h6>
+        <ul class="list-unstyled mb-0">
+          <li class="py-2 text-white border-bottom border-secondary d-flex align-items-center" style="cursor: pointer;"><i class="bi bi-trophy-fill me-2" style="color: var(--color-green);"></i> Copa Libertadores</li>
+          <li class="py-2 text-white border-bottom border-secondary d-flex align-items-center" style="cursor: pointer;"><i class="bi bi-trophy-fill me-2" style="color: var(--color-green);"></i> Copa Sul-Americana</li>
+          <li class="py-2 text-white border-bottom border-secondary d-flex align-items-center" style="cursor: pointer;"><i class="bi bi-trophy-fill me-2" style="color: var(--color-green);"></i> Supercopa UEFA</li>
+          <li class="py-2 text-white d-flex align-items-center" style="cursor: pointer;"><i class="bi bi-trophy-fill me-2" style="color: var(--color-green);"></i> Leagues Cup</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- CENTER MAIN: DASHBOARD & HISTORY -->
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      
+      <!-- Top Cards -->
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="sportsbook-card p-4">
+            <h6 class="text-uppercase text-white fw-semibold mb-1" style="font-size: 0.85rem;">Saldo Bancário</h6>
+            <h3 class="mb-0 fw-bold text-white">R$ {{stats.saldo_atual | number:'1.2-2'}}</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="sportsbook-card p-4 border-bottom border-3" style="border-color: var(--color-green) !important;">
+            <h6 class="text-uppercase text-white fw-semibold mb-1" style="font-size: 0.85rem;">ROI %</h6>
+            <h3 class="mb-0 fw-bold" style="color: var(--color-green);">{{stats.roi_percentage}}%</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="sportsbook-card p-4 border-bottom border-3" style="border-color: var(--color-gold) !important;">
+            <h6 class="text-uppercase text-white fw-semibold mb-1" style="font-size: 0.85rem;">Taxa de Acerto</h6>
+            <h3 class="mb-0 fw-bold" style="color: var(--color-gold);">{{stats.taxa_acerto}}%</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico de Evolução da Banca -->
+      <div class="sportsbook-card p-3" *ngIf="currentUser && pontosBanca.length > 0">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-white fw-semibold mb-0" style="font-size: 0.85rem;">
+            <i class="bi bi-graph-up-arrow me-2" style="color: var(--color-green);"></i> Evolução da Banca
+          </h6>
+          <span class="text-muted small">GREEN soma o retorno · RED desconta a aposta</span>
+        </div>
+        <app-banca-chart [pontos]="pontosBanca"></app-banca-chart>
+      </div>
+
+      <!-- History Table -->
+      <div class="sportsbook-card p-0 flex-grow-1 overflow-hidden d-flex flex-column">
+        <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5 class="mb-0 fw-bold text-white">Registro de Operações</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-info" (click)="checarResultados()" [disabled]="isChecandoPlacares">
+              <i class="bi bi-arrow-clockwise me-1"></i>
+              <span *ngIf="!isChecandoPlacares">Atualizar Placares</span>
+              <span *ngIf="isChecandoPlacares"><i class="spinner-border spinner-border-sm me-1"></i> Consultando...</span>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" (click)="zerarTudo()" *ngIf="bilhetes.length > 0">
+              <i class="bi bi-trash3-fill me-1"></i> Zerar Histórico
+            </button>
+          </div>
+        </div>
+        <div class="p-0 table-responsive flex-grow-1">
+          <table class="table sportsbook-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3 border-0">ID</th>
+                <th class="border-0">Perfil</th>
+                <th class="border-0">Odd Total</th>
+                <th class="border-0">Aposta</th>
+                <th class="border-0">Retorno</th>
+                <th class="border-0">Status</th>
+                <th class="text-end pe-3 border-0">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of bilhetes">
+                <td class="ps-3 fw-bold text-white">#{{b.id}}</td>
+                <td>
+                  <span class="bet-badge px-2 py-1"
+                        [ngClass]="{'pending': b.perfil === 'conservador', 'green': b.perfil === 'moderado', 'red': b.perfil === 'agressivo'}">
+                    {{b.perfil ? (b.perfil | titlecase) : '—'}}
+                  </span>
+                </td>
+                <td><span class="odd-box">{{b.odd_total | number:'1.2-2'}}</span></td>
+                <td class="fw-bold text-white">R$ {{b.valor_apostado | number:'1.2-2'}}</td>
+                <td class="fw-bold" style="color: var(--color-green);">R$ {{b.retorno_potencial | number:'1.2-2'}}</td>
+                <td>
+                  <span class="bet-badge px-2 py-1" 
+                    [ngClass]="{'pending': b.status === 'PENDENTE', 'green': b.status === 'GREEN', 'red': b.status === 'RED'}">
+                    {{b.status}}
+                  </span>
+                </td>
+                <td class="text-end pe-3">
+                  <ng-container *ngIf="b.status === 'PENDENTE'">
+                    <button class="btn btn-sm btn-success me-1 px-2" (click)="marcarStatus(b.id, 'GREEN')"><i class="bi bi-check-lg"></i></button>
+                    <button class="btn btn-sm btn-danger me-2 px-2" (click)="marcarStatus(b.id, 'RED')"><i class="bi bi-x-lg"></i></button>
+                  </ng-container>
+                  <button class="btn btn-sm btn-outline-light px-2 border-0 text-white" (click)="excluirBilhete(b.id)" title="Excluir Bilhete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="bilhetes.length === 0">
+                <td colspan="7" class="text-center py-5 text-white fw-semibold">Nenhuma operação registrada para este usuário.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR: BETSLIP / CUPOM -->
+    <div class="col-lg-3">
+      <div class="sportsbook-card p-3 h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary">
+          <h6 class="fw-bold mb-0 text-uppercase text-white">
+            Cupom de Apostas
+          </h6>
+          <button class="btn btn-sm rounded" 
+                  [ngClass]="copySuccess ? 'btn-success' : 'btn-outline-secondary text-white'" 
+                  *ngIf="bilheteAtivo"
+                  (click)="copiarParaWhatsApp()">
+            <i class="bi" [ngClass]="copySuccess ? 'bi-check2-all' : 'bi-whatsapp'"></i>
+            <span class="ms-1 fw-semibold" style="font-size: 0.75rem;">{{copySuccess ? 'Copiado' : 'Copiar'}}</span>
+          </button>
+        </div>
+        
+        <!-- Filtro de Risco -->
+        <div class="d-flex gap-1 mb-3 bg-dark p-1 rounded border border-secondary">
+          <button class="btn btn-sm w-100 fw-semibold rounded-1" style="font-size: 0.75rem;" 
+                  [ngClass]="perfilRisco === 'conservador' ? 'btn-secondary text-white' : 'btn-transparent text-muted'"
+                  (click)="setPerfilRisco('conservador')">Seguro</button>
+          <button class="btn btn-sm w-100 fw-semibold rounded-1" style="font-size: 0.75rem;" 
+                  [ngClass]="perfilRisco === 'moderado' ? 'btn-secondary text-white' : 'btn-transparent text-muted'"
+                  (click)="setPerfilRisco('moderado')">Mod.</button>
+          <button class="btn btn-sm w-100 fw-semibold rounded-1" style="font-size: 0.75rem;" 
+                  [ngClass]="perfilRisco === 'agressivo' ? 'btn-secondary text-white' : 'btn-transparent text-muted'"
+                  (click)="setPerfilRisco('agressivo')">Agr.</button>
+        </div>
+
+        <div class="flex-grow-1 overflow-auto pe-1" *ngIf="bilheteAtivo; else emptyBetslip">
+          <!-- Jogos do Cupom -->
+          <div class="mb-3 p-2 rounded bg-dark border border-secondary" *ngFor="let jogo of bilheteAtivo.jogos">
+            <div class="d-flex align-items-start mb-2">
+              <i class="bi bi-dribbble mt-1 me-2" style="color: var(--color-green); font-size: 0.8rem;"></i> <!-- Usando icone proximo a bola -->
+              <strong class="text-white lh-sm" style="font-size: 0.85rem;">{{jogo.time_casa}} <br> <span class="text-muted">x</span> {{jogo.time_fora}}</strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted small fw-semibold">{{jogo.mercado}}</span>
+              <span class="d-flex align-items-center gap-2">
+                <span class="small fw-bold" style="color: var(--color-green);">{{jogo.probabilidade}}%</span>
+                <span class="odd-box">{{jogo.odd | number:'1.2-2'}}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #emptyBetslip>
+          <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-muted text-center p-3">
+            <i class="bi bi-receipt fs-1 mb-2"></i>
+            <p class="small">Seu cupom está vazio. <br> Clique em Gerar Bilhete.</p>
+          </div>
+        </ng-template>
+
+        <!-- Betslip Footer: Apostar -->
+        <div class="mt-auto pt-3 border-top border-secondary">
+          
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted fw-semibold small">Aposta Base</span>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm border-secondary text-white px-2 py-0 fw-semibold" style="font-size: 0.7rem; background: rgba(255,255,255,0.05);" (click)="calcularValorSugerido(1)">1%</button>
+              <button class="btn btn-sm border-secondary text-white px-2 py-0 fw-semibold" style="font-size: 0.7rem; background: rgba(255,255,255,0.05);" (click)="calcularValorSugerido(2)">2%</button>
+              <button class="btn btn-sm border-secondary text-white px-2 py-0 fw-semibold" style="font-size: 0.7rem; background: rgba(255,255,255,0.05);" (click)="calcularValorSugerido(3)">3%</button>
+              <button class="btn btn-sm border-secondary text-white px-2 py-0 fw-semibold" style="font-size: 0.7rem; background: rgba(255,255,255,0.05);" (click)="calcularValorSugerido(5)">5%</button>
+            </div>
+          </div>
+          
+          <div class="d-flex justify-content-end mb-3">
+             <strong class="fs-5">R$ {{valorApostaPadrao | number:'1.2-2'}}</strong>
+          </div>
+          
+          <div class="bg-dark p-2 rounded mb-3 border border-secondary">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted small">Odd Final</span>
+              <strong style="color: var(--color-gold);">{{ (bilheteAtivo ? bilheteAtivo.odd_total : 1.0) | number:'1.2-2' }}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted small">Retorno Previsto</span>
+              <strong style="color: var(--color-green);">R$ {{ retornoPrevisto | number:'1.2-2' }}</strong>
+            </div>
+          </div>
+          
+          <button class="btn btn-bet w-100 py-3 fw-bold shadow" style="font-size: 1rem;" (click)="gerarBilhete()" [disabled]="isGenerating">
+            <span *ngIf="!isGenerating">GERAR BILHETE / APOSTAR</span>
+            <span *ngIf="isGenerating"><i class="spinner-border spinner-border-sm me-2"></i> PROCESSANDO...</span>
+          </button>
+          
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

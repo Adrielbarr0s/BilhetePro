@@ -1,0 +1,9 @@
+venv/
+node_modules/
+dist/
+.angular/
+__pycache__/
+*.pyc
+*.log
+.enves_*
+o_abc123
