@@ -4,12 +4,20 @@ import requests
 import time
 from datetime import datetime
 from typing import List
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+# Carrega variáveis de ambiente do .env na raiz do projeto
+_env_path = Path(__file__).resolve().parent.parent.parent / '.env'
+if _env_path.exists():
+    load_dotenv(dotenv_path=_env_path)
+else:
+    load_dotenv()
 
-# Chave da API lida do ambiente (.env) com fallback para a chave existente
-ODDS_API_KEY = os.getenv("ODDS_API_KEY", "b92e3832c0581ebd1647f994fce7f78f")
+ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
+if not ODDS_API_KEY:
+    print("[AVISO DE SEGURANÇA] ODDS_API_KEY não configurada no ambiente (.env). O sistema operará com a base de contingência.")
+
 
 # Cache da API de odds por liga (10 min) para a geração responder rápido,
 # sem bater na API externa a cada clique

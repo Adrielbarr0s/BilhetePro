@@ -2,15 +2,18 @@ import sqlite3
 import json
 import os
 
-# Caminho absoluto: garante que sempre usa a MESMA base, independente de onde o servidor é iniciado
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bilhetepro.db")
+# Caminho da base SQLite: permite override via variável de ambiente DATABASE_PATH
+DB_PATH = os.getenv("DATABASE_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bilhetepro.db"))
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
+    # Garante integridade referencial e deleções em cascata ativas no SQLite
+    conn.execute("PRAGMA foreign_keys = ON;")
     conn.row_factory = sqlite3.Row
     return conn
 
 def init_db():
+
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -68,9 +71,10 @@ def init_db():
         FOREIGN KEY (bilhete_id) REFERENCES bilhetes (id) ON DELETE CASCADE
     )
     ''')
-    
-    # Insert default user if not exists
-    cursor.execute("INSERT OR IGNORE INTO usuarios (username, banca_inicial, saldo_atual) VALUES ('Adriel', 1000.0, 1000.0)")
+    # Índices para performance de consulta
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_bilhetes_user ON bilhetes(username)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_jogos_bilhete ON jogos(bilhete_id)")
     
     conn.commit()
     conn.close()
+

@@ -1,14 +1,18 @@
+# Docker Compose para serviços auxiliares do BilhetePro
+# NOTA: A aplicação atualmente opera com SQLite local (bilhetepro.db) por padrão.
+# Este arquivo provisiona um container PostgreSQL para futuras migrações ou ambientes em container.
+
 version: '3.8'
 
 services:
-  db:
-    image: postgres:15
-    container_name: bilhetepro_db
-    restart: always
+  postgres:
+    image: postgres:15-alpine
+    container_name: bilhetepro_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: bilhete_user
-      POSTGRES_PASSWORD: bilhete_password
-      POSTGRES_DB: bilhetepro_db
+      POSTGRES_USER: ${POSTGRES_USER:-bilhete_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bilhete_password}
+      POSTGRES_DB: ${POSTGRES_DB:-bilhetepro_db}
     ports:
       - "5432:5432"
     volumes:

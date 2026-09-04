@@ -2,14 +2,31 @@
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Variáveis de Ambiente e Segredos
 .env
+.env.*
+!.env.example
 
 # Dependências do Angular / Node
 node_modules/
 .angular/
 dist/
 
-# Banco de Dados e Logs Locais
+# Banco de Dados e Backups Locais
 *.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+*.backup*
+
+# Logs e Arquivos Temporários
 *.log
 /tmp/
+
+# Dumps e Sessões de Terminal / IA
+es_*
+o_*
+ses_*

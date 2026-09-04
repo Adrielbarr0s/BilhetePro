@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { ApiService } from './services/api.service';
 import { BancaChartComponent } from './components/banca-chart.component';
+import { Bilhete, DashboardStats, PerfilRisco } from './models/bilhete.model';
 
 @Component({
   selector: 'app-root',
@@ -18,7 +19,7 @@ export class AppComponent implements OnInit {
   tempUsername: string = ''; // Para o header
   loginName: string = ''; // Para o modal obrigatório
   
-  stats = {
+  stats: DashboardStats = {
     saldo_atual: 0.0,
     roi_percentage: 0.0,
     taxa_acerto: 0.0,
@@ -27,7 +28,7 @@ export class AppComponent implements OnInit {
     banca_inicial: 1000.0
   };
 
-  bilhetes: any[] = [];
+  bilhetes: Bilhete[] = [];
 
   // Configurações da Banca
   bancaInicial: number = 1000.0;
@@ -39,30 +40,40 @@ export class AppComponent implements OnInit {
   copySuccess: boolean = false;
 
   // Filtros Avançados
-  perfilRisco: 'conservador' | 'moderado' | 'agressivo' = 'moderado';
+  perfilRisco: PerfilRisco = 'moderado';
   stakePercentage: number = 5; // Em %, valor custom padrão
 
   constructor(private apiService: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() {
-    // Não carrega nada até ter login real. O usuário começa vazio e com grid vazia.
     if(this.currentUser) {
       this.carregarDados();
     }
   }
 
-  carregarDados(novaBanca?: number) {
+  carregarDados() {
     if(!this.currentUser) return;
     
-    this.apiService.getBilhetes(this.currentUser).subscribe(res => {
-      this.bilhetes = res;
-      this.cdr.detectChanges();
+    this.apiService.getBilhetes(this.currentUser).subscribe({
+      next: (res) => {
+        this.bilhetes = res;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error("Erro ao carregar bilhetes:", err);
+      }
     });
-    this.apiService.getDashboardStats(this.currentUser, novaBanca).subscribe(res => {
-      this.stats = res;
-      this.bancaInicial = res.banca_inicial;
-      this.calcularValorSugerido(this.stakePercentage); // recalcula bet baseada no saldo real
-      this.cdr.detectChanges();
+
+    this.apiService.getDashboardStats(this.currentUser).subscribe({
+      next: (res) => {
+        this.stats = res;
+        this.bancaInicial = res.banca_inicial;
+        this.calcularValorSugerido(this.stakePercentage);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error("Erro ao carregar dashboard stats:", err);
+      }
     });
   }
 
@@ -80,7 +91,17 @@ export class AppComponent implements OnInit {
 
   salvarBanca() {
     this.toggleModalBanca();
-    this.carregarDados(this.bancaInicial);
+    if (this.currentUser) {
+      this.apiService.definirBanca(this.currentUser, this.bancaInicial).subscribe({
+        next: () => {
+          this.carregarDados();
+        },
+        error: (err) => {
+          console.error("Erro ao salvar banca:", err);
+          alert(err.error?.detail || "Erro ao salvar o saldo da banca.");
+        }
+      });
+    }
   }
   
   closeLoginModal() {
@@ -92,34 +113,31 @@ export class AppComponent implements OnInit {
       this.currentUser = this.loginName.trim();
       this.tempUsername = this.currentUser;
       this.showLoginModal = false;
-      this.executarGeracao(); // Já logou, prossegue com a criação do bilhete
+      this.executarGeracao();
     } else {
       alert("Por favor, digite um nome válido.");
     }
   }
   
-  setPerfilRisco(perfil: 'conservador' | 'moderado' | 'agressivo') {
+  setPerfilRisco(perfil: PerfilRisco) {
     this.perfilRisco = perfil;
     this.cdr.detectChanges();
   }
 
   // Bilhete PENDENTE do perfil selecionado (Seguro/Mod./Agr.) no cupom
-  get bilheteAtivo(): any {
+  get bilheteAtivo(): Bilhete | null {
     if (!this.bilhetes || this.bilhetes.length === 0) return null;
     const pendentes = this.bilhetes.filter(b => b.status === 'PENDENTE');
     if (pendentes.length === 0) return null;
     return pendentes.find(b => b.perfil === this.perfilRisco) || pendentes[0];
   }
 
-  // Retorno Previsto recalculado EM TEMPO REAL no rodapé do cupom:
-  // aposta base atual x odd do bilhete do perfil ativo (1.0 se não houver bilhete)
+  // Retorno Previsto recalculado EM TEMPO REAL no rodapé do cupom
   get retornoPrevisto(): number {
     return Math.round(this.valorApostaPadrao * (this.bilheteAtivo ? this.bilheteAtivo.odd_total : 1.0) * 100) / 100;
   }
 
-  // Trajetória da banca para o gráfico: começa em banca_inicial e, a cada
-  // bilhete resolvido (GREEN soma o retorno líquido, RED desconta a aposta),
-  // avança um ponto na linha — mesmo cálculo do /dashboard/stats
+  // Trajetória da banca para o gráfico
   get pontosBanca(): { rotulo: string; saldo: number }[] {
     if (!this.currentUser || !this.bilhetes) return [];
     const resolvidos = this.bilhetes
@@ -159,7 +177,7 @@ export class AppComponent implements OnInit {
         this.isChecandoPlacares = false;
         this.cdr.detectChanges();
         console.error("Erro ao checar placares:", err);
-        alert("Falha ao consultar os placares dos jogos.");
+        alert(err.error?.detail || "Falha ao consultar os placares dos jogos.");
       }
     });
   }
@@ -168,7 +186,6 @@ export class AppComponent implements OnInit {
     this.stakePercentage = percentage;
     const saldoBase = this.stats.saldo_atual > 0 ? this.stats.saldo_atual : this.bancaInicial;
     this.valorApostaPadrao = parseFloat(((saldoBase * percentage) / 100).toFixed(2));
-    // Atualiza o rodapé do cupom (Retorno Previsto) instantaneamente
     this.cdr.detectChanges();
   }
 
@@ -182,7 +199,7 @@ export class AppComponent implements OnInit {
     texto += `💰 Aposta Sugerida: R$ ${this.valorApostaPadrao.toFixed(2)}\n`;
     texto += `📈 Odd Total Combinada: @${b.odd_total.toFixed(2)}\n\n`;
     
-    b.jogos.forEach((j: any) => {
+    b.jogos.forEach((j) => {
       texto += `⚽ *${j.time_casa} x ${j.time_fora}*\n`;
       texto += `🎯 Mercado: ${j.mercado}\n`;
       texto += `📊 Odd: @${j.odd.toFixed(2)} | Prob: ${j.probabilidade}%\n\n`;
@@ -199,7 +216,6 @@ export class AppComponent implements OnInit {
   gerarBilhete() {
     if(this.isGenerating) return;
     
-    // Verificação de Nome Obrigatório
     if(!this.currentUser || this.currentUser.trim() === '') {
       this.showLoginModal = true;
       return;
@@ -211,57 +227,59 @@ export class AppComponent implements OnInit {
   private executarGeracao() {
     this.isGenerating = true;
 
-    // Watchdog: garante que o botão nunca fique travado em "PROCESSANDO..."
     const watchdog = setTimeout(() => {
       this.isGenerating = false;
     }, 15000);
 
-    // Envia exatamente o valor calculado na tela (arredondado em 2 casas)
     const valorEnviado = Math.round(this.valorApostaPadrao * 100) / 100;
     this.apiService.gerarBilhete(valorEnviado, 5, this.perfilRisco, this.currentUser)
       .pipe(finalize(() => {
-        // Trava de segurança: SEMPRE reseta o flag e atualiza a tela,
-        // com sucesso OU com erro — o botão nunca fica preso em "PROCESSANDO..."
         clearTimeout(watchdog);
         this.isGenerating = false;
         this.cdr.detectChanges();
       }))
       .subscribe({
-        next: (res) => {
+        next: () => {
           this.carregarDados();
         },
         error: (err) => {
           console.error("Erro ao gerar bilhete:", err);
-          alert("Falha no servidor ao processar as cotações.");
+          const errorMsg = err.error?.detail || "Falha no servidor ao processar as cotações.";
+          alert(errorMsg);
         }
       });
   }
 
   marcarStatus(id: number, status: string) {
-    this.apiService.atualizarStatus(id, status).subscribe({
+    if (!this.currentUser) return;
+    this.apiService.atualizarStatus(id, status, this.currentUser).subscribe({
       next: () => {
         this.carregarDados();
       },
       error: (err) => {
         console.error("Erro ao atualizar status:", err);
+        alert(err.error?.detail || "Erro ao atualizar status.");
       }
     });
   }
 
   excluirBilhete(id: number) {
+    if (!this.currentUser) return;
     if(confirm('Tem certeza que deseja excluir este bilhete permanentemente?')) {
-      this.apiService.deletarBilhete(id).subscribe({
+      this.apiService.deletarBilhete(id, this.currentUser).subscribe({
         next: () => {
           this.carregarDados();
         },
         error: (err) => {
           console.error("Erro ao deletar bilhete:", err);
+          alert(err.error?.detail || "Erro ao deletar bilhete.");
         }
       });
     }
   }
 
   zerarTudo() {
+    if (!this.currentUser) return;
     if(confirm(`ATENÇÃO: Você está prestes a apagar TODOS os bilhetes de '${this.currentUser}' e resetar a banca. Continuar?`)) {
       this.apiService.zerarHistorico(this.currentUser).subscribe({
         next: () => {
@@ -269,6 +287,7 @@ export class AppComponent implements OnInit {
         },
         error: (err) => {
           console.error("Erro ao zerar histórico:", err);
+          alert(err.error?.detail || "Erro ao zerar histórico.");
         }
       });
     }
